@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>皇家骰宝 · Sic Bo</title>
+  <style>
+    :root {
+      --bg-outer: #071912;
+      --felt-top: #0f4632;
+      --felt-mid: #0b3626;
+      --felt-bot: #072419;
+      --gold: #e8c36a;
+      --gold-bright: #ffe28a;
+      --gold-dim: rgba(232, 195, 106, 0.34);
+      --cell-bg: rgba(5, 28, 19, 0.45);
+      --cell-hover: rgba(232, 195, 106, 0.22);
+      --text-main: #f7f3e3;
+      --text-sub: #a8cdb9;
+      --danger: #e5484d;
+      --win-glow: #ffd54f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #113a2a 0%, #05130d 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--felt-top) 0%, var(--felt-mid) 58%, var(--felt-bot) 100%);
+      border-left: 1px solid rgba(232, 195, 106, 0.16);
+      border-right: 1px solid rgba(232, 195, 106, 0.16);
+      padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 6px);
+      gap: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--gold-bright);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #fff9e6, #e8c36a);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .balance-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--gold-dim);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .top-btn {
+      border: 1px solid var(--gold-dim);
+      background: rgba(12, 49, 35, 0.9);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+
+    .top-btn.gold {
+      background: linear-gradient(180deg, #f3d27a, #c79638);
+      color: #241600;
+      border-color: #ffe9a8;
+      font-weight: 800;
+    }
+
+    .top-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Roadmap strip */
+    .roadmap-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(232, 195, 106, 0.18);
+      border-radius: 8px;
+      padding: 3px 7px;
+      flex-shrink: 0;
+      min-height: 24px;
+    }
+
+    .roadmap-label {
+      font-size: 10px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .roadmap-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .road-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.35;
+    }
+
+    .road-pill.big { background: rgba(217, 72, 72, 0.85); color: #fff; }
+    .road-pill.small { background: rgba(45, 134, 214, 0.85); color: #fff; }
+    .road-pill.triple { background: linear-gradient(135deg, #f5c84c, #c48712); color: #241500; }
+    .road-empty { font-size: 10px; color: rgba(255, 255, 255, 0.45); white-space: nowrap; }
+
+    /* Dome + Status Row */
+    .stage-row {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 8px;
+      align-items: center;
+      background: rgba(4, 24, 16, 0.46);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 6px 8px;
+      flex-shrink: 0;
+    }
+
+    .dome-wrap {
+      position: relative;
+      height: 68px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .dome-glass {
+      position: relative;
+      width: 118px;
+      height: 64px;
+      border-radius: 58px 58px 16px 16px;
+      background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06) 52%, rgba(0, 0, 0, 0.35) 100%);
+      border: 1.5px solid rgba(255, 245, 214, 0.45);
+      box-shadow: inset 0 6px 14px rgba(255, 255, 255, 0.16), 0 4px 10px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .dome-glass::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 11px;
+      background: linear-gradient(180deg, #d7ae53, #7a5615);
+      border-top: 1px solid #ffe8a3;
+    }
+
+    .dice-tray {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      z-index: 2;
+      margin-bottom: 3px;
+    }
+
+    .dice-tray.shaking {
+      animation: domeShake 0.12s infinite alternate;
+    }
+
+    @keyframes domeShake {
+      0% { transform: translate(-3px, -2px) rotate(-6deg); }
+      50% { transform: translate(2px, -5px) rotate(5deg); }
+      100% { transform: translate(3px, 1px) rotate(-4deg); }
+    }
+
+    .stage-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .result-headline {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bet-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(232, 195, 106, 0.22);
+      font-size: 11px;
+    }
+
+    .bet-summary-row span {
+      white-space: nowrap;
+    }
+
+    .bet-total-val {
+      color: var(--gold-bright);
+      font-weight: 800;
+    }
+
+    /* Betting Board */
+    .board {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 6px;
+      background: rgba(5, 31, 21, 0.42);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .bet-cell {
+      position: relative;
+      background: var(--cell-bg);
+      border: 1px solid rgba(232, 195, 106, 0.34);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 2px;
+      transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s;
+      overflow: visible;
+      min-width: 0;
+    }
+
+    .bet-cell.drag-over {
+      background: var(--cell-hover);
+      border-color: var(--gold-bright);
+      box-shadow: inset 0 0 12px rgba(255, 226, 138, 0.45), 0 0 8px rgba(255, 226, 138, 0.4);
+      z-index: 5;
+    }
+
+    .bet-cell.winner {
+      animation: winFlash 0.55s ease-in-out 4;
+      border-color: var(--win-glow);
+      background: rgba(255, 213, 79, 0.22);
+    }
+
+    @keyframes winFlash {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 213, 79, 0); }
+      50% { box-shadow: inset 0 0 16px rgba(255, 213, 79, 0.7), 0 0 12px rgba(255, 213, 79, 0.75); }
+    }
+
+    /* Row 1: Small / Odd / Even / Big */
+    .row-main {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      flex: 1.15;
+    }
+
+    .main-title {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .title-small { color: #74c0fc; }
+    .title-odd { color: #8ce99a; }
+    .title-even { color: #ffd8a8; }
+    .title-big { color: #ff8787; }
+
+    .main-range {
+      font-size: 10px;
+      color: var(--text-main);
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    .main-odds {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .main-note {
+      font-size: 9px;
+      color: var(--text-sub);
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    /* Row 2: Triples */
+    .row-triples {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1.25;
+    }
+
+    .any-triple-cell {
+      flex-direction: row;
+      gap: 8px;
+      padding: 4px 8px;
+      min-height: 28px;
+      background: linear-gradient(90deg, rgba(168, 121, 25, 0.22), rgba(232, 195, 106, 0.14), rgba(168, 121, 25, 0.22));
+    }
+
+    .any-triple-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .any-triple-desc {
+      font-size: 10px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .specific-triples {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      flex: 1;
+    }
+
+    .triple-pyramid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 2px;
+    }
+
+    .triple-pyramid-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .cell-odds-xs {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+
+    /* Row 3: Totals 4-17 (2x7) */
+    .row-totals {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 4px;
+      flex: 1.35;
+    }
+
+    .total-num {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--text-main);
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+
+    /* Row 4: Singles 1-6 */
+    .row-singles {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      flex: 0.95;
+    }
+
+    .single-odds {
+      font-size: 9px;
+      color: var(--gold);
+      font-weight: 700;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    /* Placed chip badge on cells */
+    .placed-chip {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      min-width: 28px;
+      height: 28px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      border: 2px dashed rgba(255, 255, 255, 0.88);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+      z-index: 6;
+      cursor: grab;
+      white-space: nowrap;
+      touch-action: none;
+    }
+
+    .placed-chip:active {
+      cursor: grabbing;
+    }
+
+    /* Bottom Dock (2 clean rows, zero overlap) */
+    .dock {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      background: rgba(3, 18, 12, 0.72);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .chip-rack {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 6px;
+    }
+
+    .chip {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      border: 3.5px dashed rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.5);
+      cursor: grab;
+      touch-action: none;
+      position: relative;
+      transition: transform 0.12s, opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .chip::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      pointer-events: none;
+    }
+
+    .chip:active {
+      cursor: grabbing;
+      transform: scale(1.06);
+    }
+
+    .chip.disabled {
+      opacity: 0.35;
+      filter: grayscale(0.5);
+      cursor: not-allowed;
+    }
+
+    .chip-10 { background: radial-gradient(circle at 35% 30%, #4dabf7, #1864ab); }
+    .chip-50 { background: radial-gradient(circle at 35% 30%, #51cf66, #2b8a3e); }
+    .chip-100 { background: radial-gradient(circle at 35% 30%, #5c6670, #1f2429); }
+    .chip-500 { background: radial-gradient(circle at 35% 30%, #cc5de8, #70218c); }
+    .chip-1000 { background: radial-gradient(circle at 35% 30%, #ffd43b, #c97b00); color: #261600; border-color: rgba(255, 248, 220, 0.92); }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 2fr;
+      gap: 6px;
+    }
+
+    .act-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(232, 195, 106, 0.32);
+      background: rgba(16, 61, 44, 0.9);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .act-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .act-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .act-btn.roll-btn {
+      background: linear-gradient(180deg, #fae08c 0%, #d49c2f 100%);
+      color: #241400;
+      border-color: #fff0b8;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 3px 10px rgba(212, 156, 47, 0.4);
+    }
+
+    /* Dragging Ghost */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      border: 3.5px dashed rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.1);
+      will-change: transform, left, top;
+    }
+
+    .drag-ghost.snap-back {
+      transition: left 0.22s ease-out, top 0.22s ease-out, opacity 0.22s ease-out, transform 0.22s ease-out;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.6);
+    }
+
+    /* Floating win text */
+    .float-win {
+      position: fixed;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffe066;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 213, 79, 0.8);
+      pointer-events: none;
+      z-index: 9000;
+      white-space: nowrap;
+      animation: floatUp 1.5s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+      75% { opacity: 1; transform: translate(-50%, -85%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -120%) scale(0.95); }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 20, 15, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 9500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show { opacity: 1; }
+
+    /* Rules Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9800;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: #0d3224;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px;
+      color: var(--text-main);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(232, 195, 106, 0.25);
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      color: var(--gold-bright);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e4efe8;
+    }
+
+    .rules-list strong {
+      color: var(--gold-bright);
+    }
+
+    /* Compact height adjustments for smaller screens */
+    @media (max-height: 690px) {
+      .app-shell { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+      .stage-row { padding: 4px 8px; }
+      .dome-wrap { height: 58px; }
+      .dome-glass { height: 54px; width: 112px; }
+      .main-title { font-size: 18px; }
+      .chip { width: 42px; height: 42px; font-size: 11px; }
+      .act-btn { height: 32px; }
+      .total-num { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" id="brandDiceIcon"></div>
+        <span>皇家骰宝</span>
+      </div>
+      <div class="top-right">
+        <div class="balance-pill">
+          <span>筹码</span>
+          <span id="balanceDisplay">10,000</span>
+        </div>
+        <button class="top-btn gold" id="refillBtn" type="button">领1万</button>
+        <button class="top-btn" id="soundBtn" type="button">🔊</button>
+        <button class="top-btn" id="rulesBtn" type="button">玩法</button>
+      </div>
+    </header>
+
+    <!-- Roadmap -->
+    <div class="roadmap-bar">
+      <span class="roadmap-label">近10局</span>
+      <div class="roadmap-list" id="roadmapList">
+        <span class="road-empty">拖放筹码到下方下注区开始</span>
+      </div>
+    </div>
+
+    <!-- Dice Dome & Result -->
+    <section class="stage-row">
+      <div class="dome-wrap">
+        <div class="dome-glass">
+          <div class="dice-tray" id="diceTray"></div>
+        </div>
+      </div>
+      <div class="stage-info">
+        <div class="result-headline" id="resultHeadline">请拖拽筹码下注</div>
+        <div class="result-sub" id="resultSub">按住底部筹码拖到格子松手；拖出可退码</div>
+        <div class="bet-summary-row">
+          <span>本局已押：<b class="bet-total-val" id="totalBetDisplay">0</b></span>
+          <span id="lastWinDisplay"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Betting Board -->
+    <main class="board" id="board">
+      <!-- Row 1: Big / Small / Odd / Even -->
+      <div class="row-main">
+        <div class="bet-cell" data-bet="small">
+          <div class="main-title title-small">小</div>
+          <div class="main-range">4-10点</div>
+          <div class="main-odds">1赔1</div>
+          <div class="main-note">围骰通杀</div>
+        </div>
+        <div class="bet-cell" data-bet="odd">
+          <div class="main-title title-odd">单</div>
+          <div class="main-range">奇数点</div>
+          <div class="main-odds">1赔1</div>
+          <div class="main-note">围骰通杀</div>
+        </div>
+        <div class="bet-cell" data-bet="even">
+          <div class="main-title title-even">双</div>
+          <div class="main-range">偶数点</div>
+          <div class="main-odds">1赔1</div>
+          <div class="main-note">围骰通杀</div>
+        </div>
+        <div class="bet-cell" data-bet="big">
+          <div class="main-title title-big">大</div>
+          <div class="main-range">11-17点</div>
+          <div class="main-odds">1赔1</div>
+          <div class="main-note">围骰通杀</div>
+        </div>
+      </div>
+
+      <!-- Row 2: Triples -->
+      <div class="row-triples">
+        <div class="bet-cell any-triple-cell" data-bet="any_triple">
+          <span class="any-triple-title">全围</span>
+          <span class="any-triple-desc">任意三颗相同 · 1赔30</span>
+        </div>
+        <div class="specific-triples" id="specificTriples"></div>
+      </div>
+
+      <!-- Row 3: Totals 4-17 (2x7) -->
+      <div class="row-totals" id="totalsGrid"></div>
+
+      <!-- Row 4: Singles 1-6 -->
+      <div class="row-singles" id="singlesGrid"></div>
+    </main>
+
+    <!-- Bottom Dock -->
+    <footer class="dock">
+      <div class="chip-rack" id="chipRack">
+        <div class="chip chip-10" data-value="10">10</div>
+        <div class="chip chip-50" data-value="50">50</div>
+        <div class="chip chip-100" data-value="100">100</div>
+        <div class="chip chip-500" data-value="500">500</div>
+        <div class="chip chip-1000" data-value="1000">1K</div>
+      </div>
+      <div class="action-row">
+        <button class="act-btn" id="undoBtn" type="button">撤销</button>
+        <button class="act-btn" id="clearBtn" type="button">清空</button>
+        <button class="act-btn" id="rebetBtn" type="button">续押</button>
+        <button class="act-btn roll-btn" id="rollBtn" type="button">摇骰开奖</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>皇家骰宝 · 玩法与赔率</h3>
+        <button class="modal-close" id="closeRulesBtn" type="button">✕</button>
+      </div>
+      <ul class="rules-list">
+        <li><strong>拖拽下注：</strong>按住底部筹码拖到任意下注格松手即可落码；按住桌面上已放好的筹码拖到空白处可退码，拖到其他格子可直接换位。</li>
+        <li><strong>大小（1赔1）：</strong>三颗骰子总和 4–10 为小，11–17 为大；开出围骰（三颗同点）时庄家通杀。</li>
+        <li><strong>单双（1赔1）：</strong>总和为奇数或偶数；开出围骰时庄家通杀。</li>
+        <li><strong>全围（1赔30）：</strong>任意三颗骰子点数相同即中奖。</li>
+        <li><strong>指定围骰（1赔150）：</strong>三颗骰子均为所选指定点数。</li>
+        <li><strong>点数总和：</strong>4/17点 1赔60；5/16点 1赔30；6/15点 1赔17；7/14点 1赔12；8/13点 1赔8；9–12点 1赔6。</li>
+        <li><strong>单骰押注：</strong>所选点数出现 1 颗赔 1 倍、出现 2 颗赔 2 倍、出现 3 颗赔 3 倍。</li>
+        <li><strong>纯虚拟娱乐：</strong>所有筹码均为虚拟积分，不足时可随时点击顶部「领1万」免费补充。</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- Constants ----------
+      const TOTAL_ODDS = {
+        4: 60, 5: 30, 6: 17, 7: 12, 8: 8, 9: 6, 10: 6,
+        11: 6, 12: 6, 13: 8, 14: 12, 15: 17, 16: 30, 17: 60
+      };
+
+      const PIP_POS = {
+        1: [[50, 50]],
+        2: [[28, 28], [72, 72]],
+        3: [[26, 26], [50, 50], [74, 74]],
+        4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+        5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+        6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+      };
+
+      function createDiceSVG(num, size = 30) {
+        const isRed = num === 1 || num === 4;
+        const pipColor = isRed ? '#d92d20' : '#1d242b';
+        const pipRadius = num === 1 ? 13 : 9.5;
+        const pips = PIP_POS[num].map(([cx, cy]) =>
+          `<circle cx="${cx}" cy="${cy}" r="${pipRadius}" fill="${pipColor}" />`
+        ).join('');
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true" style="display:block;flex-shrink:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));">
+            <rect x="4" y="4" width="92" height="92" rx="18" fill="#fffdf7" stroke="#d9ceb8" stroke-width="4" />
+            <rect x="10" y="10" width="80" height="80" rx="14" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2" />
+            ${pips}
+          </svg>
+        `;
+      }
+
+      function formatAmount(val) {
+        if (val >= 10000) return (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + 'K';
+        if (val >= 1000) return (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + 'K';
+        return String(val);
+      }
+
+      function getChipBgClass(amount) {
+        if (amount >= 1000) return 'chip-1000';
+        if (amount >= 500) return 'chip-500';
+        if (amount >= 100) return 'chip-100';
+        if (amount >= 50) return 'chip-50';
+        return 'chip-10';
+      }
+
+      // ---------- Web Audio Synthesizer ----------
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        playChipClink(pitch = 1) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+          osc.frequency.setValueAtTime(2200 * pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(1100 * pitch, now + 0.055);
+          osc2.frequency.setValueAtTime(3600 * pitch, now);
+          osc2.frequency.exponentialRampToValueAtTime(1800 * pitch, now + 0.045);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 0.075);
+          osc2.stop(now + 0.075);
+        }
+        playRattle() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          for (let i = 0; i < 8; i++) {
+            const t = this.ctx.currentTime + i * 0.11 + Math.random() * 0.03;
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.045);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let j = 0; j < bufferSize; j++) {
+              data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1400 + Math.random() * 1400;
+            filter.Q.value = 2.5;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.22, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(t);
+          }
+        }
+        playWin() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const t = this.ctx.currentTime + idx * 0.075;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.16, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.29);
+          });
+        }
+        playLose() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(140, t + 0.22);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.25);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // ---------- State ----------
+      const state = {
+        balance: 10000,
+        bets: {},       // { betKey: amount }
+        history: [],    // undo stack: [{ type: 'add'|'remove'|'move', ... }]
+        lastBets: null, // snapshot for rebet
+        roadmap: [],    // [{ dice, sum, isTriple }]
+        dice: [1, 4, 6],
+        rolling: false
+      };
+
+      // ---------- DOM Refs ----------
+      const balanceEl = document.getElementById('balanceDisplay');
+      const totalBetEl = document.getElementById('totalBetDisplay');
+      const lastWinEl = document.getElementById('lastWinDisplay');
+      const resultHeadlineEl = document.getElementById('resultHeadline');
+      const resultSubEl = document.getElementById('resultSub');
+      const diceTrayEl = document.getElementById('diceTray');
+      const roadmapEl = document.getElementById('roadmapList');
+      const toastEl = document.getElementById('toast');
+      const undoBtn = document.getElementById('undoBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const rebetBtn = document.getElementById('rebetBtn');
+      const rollBtn = document.getElementById('rollBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const refillBtn = document.getElementById('refillBtn');
+      const rulesBtn = document.getElementById('rulesBtn');
+      const rulesModal = document.getElementById('rulesModal');
+      const closeRulesBtn = document.getElementById('closeRulesBtn');
+
+      // ---------- Build Dynamic Board Cells ----------
+      document.getElementById('brandDiceIcon').innerHTML = createDiceSVG(6, 16);
+
+      const specificTriplesEl = document.getElementById('specificTriples');
+      for (let i = 1; i <= 6; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'bet-cell';
+        cell.dataset.bet = `triple_${i}`;
+        cell.innerHTML = `
+          <div class="triple-pyramid">
+            <div class="triple-pyramid-row">${createDiceSVG(i, 14)}</div>
+            <div class="triple-pyramid-row">${createDiceSVG(i, 14)}${createDiceSVG(i, 14)}</div>
+          </div>
+          <div class="cell-odds-xs">1:150</div>
+        `;
+        specificTriplesEl.appendChild(cell);
+      }
+
+      const totalsGridEl = document.getElementById('totalsGrid');
+      for (let sum = 4; sum <= 17; sum++) {
+        const cell = document.createElement('div');
+        cell.className = 'bet-cell';
+        cell.dataset.bet = `total_${sum}`;
+        cell.innerHTML = `
+          <div class="total-num">${sum}</div>
+          <div class="cell-odds-xs">1:${TOTAL_ODDS[sum]}</div>
+        `;
+        totalsGridEl.appendChild(cell);
+      }
+
+      const singlesGridEl = document.getElementById('singlesGrid');
+      for (let i = 1; i <= 6; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'bet-cell';
+        cell.dataset.bet = `single_${i}`;
+        cell.innerHTML = `
+          ${createDiceSVG(i, 22)}
+          <div class="single-odds">1:1/2/3</div>
+        `;
+        singlesGridEl.appendChild(cell);
+      }
+
+      const allCells = Array.from(document.querySelectorAll('.bet-cell'));
+      const cellMap = new Map(allCells.map(c => [c.dataset.bet, c]));
+
+      // ---------- Helpers ----------
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+      }
+
+      function getTotalBet() {
+        return Object.values(state.bets).reduce((a, b) => a + b, 0);
+      }
+
+      function renderDice(diceArr) {
+        diceTrayEl.innerHTML = diceArr.map(n => createDiceSVG(n, 29)).join('');
+      }
+
+      function renderRoadmap() {
+        if (state.roadmap.length === 0) {
+          roadmapEl.innerHTML = '<span class="road-empty">拖放筹码到下方下注区开始</span>';
+          return;
+        }
+        roadmapEl.innerHTML = state.roadmap.slice(0, 10).map(item => {
+          if (item.isTriple) {
+            return `<span class="road-pill triple">${item.sum}围</span>`;
+          }
+          const isBig = item.sum >= 11;
+          return `<span class="road-pill ${isBig ? 'big' : 'small'}">${item.sum}${isBig ? '大' : '小'}</span>`;
+        }).join('');
+      }
+
+      function renderUI() {
+        balanceEl.textContent = state.balance.toLocaleString();
+        const totalBet = getTotalBet();
+        totalBetEl.textContent = totalBet.toLocaleString();
+
+        // Update rack chips availability
+        document.querySelectorAll('#chipRack .chip').forEach(chip => {
+          const val = Number(chip.dataset.value);
+          chip.classList.toggle('disabled', state.rolling || state.balance < val);
+        });
+
+        // Update placed chip badges on cells
+        allCells.forEach(cell => {
+          const key = cell.dataset.bet;
+          const amount = state.bets[key] || 0;
+          let badge = cell.querySelector('.placed-chip');
+          if (amount > 0) {
+            if (!badge) {
+              badge = document.createElement('div');
+              badge.className = 'placed-chip';
+              badge.dataset.bet = key;
+              cell.appendChild(badge);
+            }
+            badge.className = `placed-chip ${getChipBgClass(amount)}`;
+            badge.textContent = formatAmount(amount);
+          } else if (badge) {
+            badge.remove();
+          }
+        });
+
+        // Update action buttons
+        undoBtn.disabled = state.rolling || state.history.length === 0;
+        clearBtn.disabled = state.rolling || totalBet === 0;
+        rebetBtn.disabled = state.rolling || !state.lastBets || Object.keys(state.lastBets).length === 0;
+        rollBtn.disabled = state.rolling || totalBet === 0;
+      }
+
+      function clearWinHighlights() {
+        allCells.forEach(c => c.classList.remove('winner'));
+      }
+
+      // ---------- Betting Mutations ----------
+      function placeBet(betKey, amount) {
+        if (state.balance < amount) {
+          showToast('筹码不足，可点右上角「领1万」');
+          return false;
+        }
+        clearWinHighlights();
+        state.balance -= amount;
+        state.bets[betKey] = (state.bets[betKey] || 0) + amount;
+        state.history.push({ type: 'add', betKey, amount });
+        sound.playChipClink(1 + Math.random() * 0.12);
+        renderUI();
+        return true;
+      }
+
+      function removeBetStack(betKey) {
+        const amount = state.bets[betKey] || 0;
+        if (amount <= 0) return;
+        delete state.bets[betKey];
+        state.balance += amount;
+        state.history.push({ type: 'remove', betKey, amount });
+        sound.playChipClink(0.82);
+        renderUI();
+      }
+
+      function moveBetStack(fromKey, toKey) {
+        if (fromKey === toKey) return;
+        const amount = state.bets[fromKey] || 0;
+        if (amount <= 0) return;
+        delete state.bets[fromKey];
+        state.bets[toKey] = (state.bets[toKey] || 0) + amount;
+        state.history.push({ type: 'move', fromKey, toKey, amount });
+        sound.playChipClink(1.08);
+        renderUI();
+      }
+
+      // ---------- Physical Pointer Drag & Drop ----------
+      let dragState = null;
+
+      function getCellAtPoint(x, y) {
+        const el = document.elementFromPoint(x, y);
+        if (!el) return null;
+        return el.closest('.bet-cell');
+      }
+
+      function startDrag(e, config) {
+        if (state.rolling) return;
+        sound.unlock();
+        e.preventDefault();
+
+        const isTouch = e.pointerType === 'touch';
+        const offsetY = isTouch ? -42 : 0;
+
+        const ghost = document.createElement('div');
+        ghost.className = `drag-ghost ${getChipBgClass(config.amount)}`;
+        ghost.textContent = formatAmount(config.amount);
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY + offsetY}px`;
+        document.body.appendChild(ghost);
+
+        if (config.source === 'board' && config.originBadge) {
+          config.originBadge.style.opacity = '0.25';
+        }
+
+        sound.playChipClink(1.18);
+
+        dragState = {
+          ...config,
+          pointerId: e.pointerId,
+          ghost,
+          offsetY,
+          hoveredCell: null
+        };
+      }
+
+      function onPointerMove(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        e.preventDefault();
+        const x = e.clientX;
+        const y = e.clientY + dragState.offsetY;
+        dragState.ghost.style.left = `${x}px`;
+        dragState.ghost.style.top = `${y}px`;
+
+        const targetCell = getCellAtPoint(x, y);
+        if (dragState.hoveredCell !== targetCell) {
+          if (dragState.hoveredCell) dragState.hoveredCell.classList.remove('drag-over');
+          dragState.hoveredCell = targetCell;
+          if (targetCell) targetCell.classList.add('drag-over');
+        }
+      }
+
+      function endDrag(e, cancelled = false) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const ds = dragState;
+        dragState = null;
+
+        if (ds.hoveredCell) ds.hoveredCell.classList.remove('drag-over');
+        if (ds.originBadge) ds.originBadge.style.opacity = '1';
+
+        const x = e.clientX;
+        const y = e.clientY + ds.offsetY;
+        const targetCell = cancelled ? null : getCellAtPoint(x, y);
+
+        if (ds.source === 'rack') {
+          if (targetCell) {
+            placeBet(targetCell.dataset.bet, ds.amount);
+            ds.ghost.remove();
+          } else {
+            // Snap back animation
+            ds.ghost.classList.add('snap-back');
+            ds.ghost.style.left = `${ds.originX}px`;
+            ds.ghost.style.top = `${ds.originY}px`;
+            setTimeout(() => ds.ghost.remove(), 230);
+          }
+        } else if (ds.source === 'board') {
+          if (targetCell) {
+            const toKey = targetCell.dataset.bet;
+            if (toKey !== ds.fromKey) {
+              moveBetStack(ds.fromKey, toKey);
+            }
+          } else if (!cancelled) {
+            removeBetStack(ds.fromKey);
+            showToast('已退回筹码');
+          }
+          ds.ghost.remove();
+        }
+      }
+
+      // Bind rack chip drag
+      document.querySelectorAll('#chipRack .chip').forEach(chip => {
+        chip.addEventListener('pointerdown', (e) => {
+          const val = Number(chip.dataset.value);
+          if (state.rolling) return;
+          if (state.balance < val) {
+            showToast('筹码不足，点右上角「领1万」');
+            return;
+          }
+          const rect = chip.getBoundingClientRect();
+          startDrag(e, {
+            source: 'rack',
+            amount: val,
+            originX: rect.left + rect.width / 2,
+            originY: rect.top + rect.height / 2
+          });
+        });
+      });
+
+      // Bind placed chip drag (event delegation on board)
+      document.getElementById('board').addEventListener('pointerdown', (e) => {
+        const badge = e.target.closest('.placed-chip');
+        if (!badge || state.rolling) return;
+        const fromKey = badge.dataset.bet;
+        const amount = state.bets[fromKey] || 0;
+        if (amount <= 0) return;
+        const rect = badge.getBoundingClientRect();
+        startDrag(e, {
+          source: 'board',
+          fromKey,
+          amount,
+          originBadge: badge,
+          originX: rect.left + rect.width / 2,
+          originY: rect.top + rect.height / 2
+        });
+      });
+
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', (e) => endDrag(e, false));
+      window.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+      // ---------- Action Buttons ----------
+      undoBtn.addEventListener('click', () => {
+        if (state.rolling || state.history.length === 0) return;
+        sound.unlock();
+        const last = state.history.pop();
+        if (last.type === 'add') {
+          state.bets[last.betKey] -= last.amount;
+          if (state.bets[last.betKey] <= 0) delete state.bets[last.betKey];
+          state.balance += last.amount;
+        } else if (last.type === 'remove') {
+          if (state.balance >= last.amount) {
+            state.balance -= last.amount;
+            state.bets[last.betKey] = (state.bets[last.betKey] || 0) + last.amount;
+          }
+        } else if (last.type === 'move') {
+          state.bets[last.toKey] -= last.amount;
+          if (state.bets[last.toKey] <= 0) delete state.bets[last.toKey];
+          state.bets[last.fromKey] = (state.bets[last.fromKey] || 0) + last.amount;
+        }
+        sound.playChipClink(0.88);
+        renderUI();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (state.rolling) return;
+        const total = getTotalBet();
+        if (total === 0) return;
+        sound.unlock();
+        state.balance += total;
+        state.bets = {};
+        state.history = [];
+        sound.playChipClink(0.75);
+        renderUI();
+      });
+
+      rebetBtn.addEventListener('click', () => {
+        if (state.rolling || !state.lastBets) return;
+        sound.unlock();
+        clearWinHighlights();
+        const needed = Object.values(state.lastBets).reduce((a, b) => a + b, 0);
+        // Refund current bets first before rebetting
+        const currentTotal = getTotalBet();
+        if (state.balance + currentTotal < needed) {
+          showToast('筹码不足以续押上局');
+          return;
+        }
+        state.balance += currentTotal;
+        state.bets = {};
+        state.history = [];
+        Object.entries(state.lastBets).forEach(([k, v]) => {
+          state.balance -= v;
+          state.bets[k] = v;
+          state.history.push({ type: 'add', betKey: k, amount: v });
+        });
+        sound.playChipClink(1.1);
+        renderUI();
+      });
+
+      refillBtn.addEventListener('click', () => {
+        sound.unlock();
+        state.balance += 10000;
+        sound.playWin();
+        showToast('已免费领取 10,000 虚拟筹码');
+        renderUI();
+      });
+
+      soundBtn.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        soundBtn.textContent = sound.muted ? '🔇' : '🔊';
+        if (!sound.muted) sound.playChipClink(1);
+      });
+
+      rulesBtn.addEventListener('click', () => rulesModal.classList.add('open'));
+      closeRulesBtn.addEventListener('click', () => rulesModal.classList.remove('open'));
+      rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) rulesModal.classList.remove('open');
+      });
+
+      // ---------- Roll & Payout Engine ----------
+      function evaluateRound(dice) {
+        const sum = dice[0] + dice[1] + dice[2];
+        const isTriple = dice[0] === dice[1] && dice[1] === dice[2];
+        const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+        dice.forEach(d => counts[d]++);
+
+        const winningKeys = [];
+        if (isTriple) {
+          winningKeys.push('any_triple', `triple_${dice[0]}`);
+        } else {
+          winningKeys.push(sum >= 11 ? 'big' : 'small');
+          winningKeys.push(sum % 2 === 1 ? 'odd' : 'even');
+        }
+        if (sum >= 4 && sum <= 17) {
+          winningKeys.push(`total_${sum}`);
+        }
+        for (let i = 1; i <= 6; i++) {
+          if (counts[i] > 0) winningKeys.push(`single_${i}`);
+        }
+
+        let totalReturn = 0;
+        let totalStaked = 0;
+
+        Object.entries(state.bets).forEach(([key, stake]) => {
+          totalStaked += stake;
+          let multiplier = 0; // profit multiplier (excluding returned stake)
+          if (key === 'small' && !isTriple && sum >= 4 && sum <= 10) multiplier = 1;
+          else if (key === 'big' && !isTriple && sum >= 11 && sum <= 17) multiplier = 1;
+          else if (key === 'odd' && !isTriple && sum % 2 === 1) multiplier = 1;
+          else if (key === 'even' && !isTriple && sum % 2 === 0) multiplier = 1;
+          else if (key === 'any_triple' && isTriple) multiplier = 30;
+          else if (key.startsWith('triple_')) {
+            const target = Number(key.split('_')[1]);
+            if (isTriple && dice[0] === target) multiplier = 150;
+          } else if (key.startsWith('total_')) {
+            const target = Number(key.split('_')[1]);
+            if (sum === target) multiplier = TOTAL_ODDS[target];
+          } else if (key.startsWith('single_')) {
+            const target = Number(key.split('_')[1]);
+            if (counts[target] > 0) multiplier = counts[target];
+          }
+
+          if (multiplier > 0) {
+            totalReturn += stake * (1 + multiplier);
+          }
+        });
+
+        return { sum, isTriple, winningKeys, totalReturn, totalStaked };
+      }
+
+      function spawnFloatWin(amount) {
+        const el = document.createElement('div');
+        el.className = 'float-win';
+        el.textContent = `+${amount.toLocaleString()}`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1550);
+      }
+
+      rollBtn.addEventListener('click', () => {
+        if (state.rolling || getTotalBet() === 0) return;
+        sound.unlock();
+        clearWinHighlights();
+        state.rolling = true;
+        state.lastBets = { ...state.bets };
+        lastWinEl.textContent = '';
+        resultHeadlineEl.textContent = '摇骰中...';
+        resultSubEl.textContent = '买定离手，静候开奖';
+        renderUI();
+
+        diceTrayEl.classList.add('shaking');
+        sound.playRattle();
+
+        const animInterval = setInterval(() => {
+          renderDice([
+            Math.floor(Math.random() * 6) + 1,
+            Math.floor(Math.random() * 6) + 1,
+            Math.floor(Math.random() * 6) + 1
+          ]);
+        }, 85);
+
+        setTimeout(() => {
+          clearInterval(animInterval);
+          diceTrayEl.classList.remove('shaking');
+
+          const finalDice = [
+            Math.floor(Math.random() * 6) + 1,
+            Math.floor(Math.random() * 6) + 1,
+            Math.floor(Math.random() * 6) + 1
+          ];
+          state.dice = finalDice;
+          renderDice(finalDice);
+
+          const res = evaluateRound(finalDice);
+          state.roadmap.unshift({ dice: finalDice, sum: res.sum, isTriple: res.isTriple });
+          if (state.roadmap.length > 20) state.roadmap.pop();
+          renderRoadmap();
+
+          res.winningKeys.forEach(k => {
+            const cell = cellMap.get(k);
+            if (cell) cell.classList.add('winner');
+          });
+
+          const tagText = res.isTriple
+            ? `围骰 ${finalDice[0]}·${finalDice[1]}·${finalDice[2]}`
+            : `${res.sum >= 11 ? '大' : '小'} · ${res.sum % 2 === 1 ? '单' : '双'}`;
+
+          resultHeadlineEl.textContent = `${res.sum} 点（${tagText}）`;
+
+          if (res.totalReturn > 0) {
+            state.balance += res.totalReturn;
+            const net = res.totalReturn - res.totalStaked;
+            resultSubEl.textContent = `恭喜中奖！返还 ${res.totalReturn.toLocaleString()}（净赚 ${net >= 0 ? '+' : ''}${net.toLocaleString()}）`;
+            lastWinEl.innerHTML = `<span style="color:#8ce99a;font-weight:800;">赢 +${res.totalReturn.toLocaleString()}</span>`;
+            sound.playWin();
+            spawnFloatWin(res.totalReturn);
+          } else {
+            resultSubEl.textContent = res.isTriple ? '开出围骰，庄家通杀大小单双' : '本局未中，可点「续押」再来一局';
+            lastWinEl.innerHTML = `<span style="color:#ff8787;font-weight:700;">未中</span>`;
+            sound.playLose();
+          }
+
+          state.bets = {};
+          state.history = [];
+          state.rolling = false;
+          renderUI();
+        }, 950);
+      });
+
+      // ---------- Init ----------
+      renderDice(state.dice);
+      renderRoadmap();
+      renderUI();
+    })();
+  </script>
+</body>
+</html>
